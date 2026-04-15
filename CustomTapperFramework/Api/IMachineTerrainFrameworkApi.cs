@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using StardewValley;
 using StardewValley.Characters;
 
@@ -14,7 +15,14 @@ public interface IMachineTerrainFrameworkApi {
   // * Does not fire for sunflower seeds/hay from wheat/extra SC drops.
   // * For crops that drop multiple stacks like potatoes or cranberries, this event will be called for every
   //   drops. You should take the `isExtraDrops` field into account.
+  // TODO: maybe PostCropHarvested action (but ppl can also use the post harvest trigger actions)
   public event Action<ICropHarvestedEvent>? CropHarvested;
+
+  // Simulates a harvest of the specified crop, including any override/extra drop items from this mod.
+  // The events above will be fired.
+  // WARNING: do not use! WIP, only here because I can't be bothered to setup a WIP testing
+  // branch for my mod and split this code out
+  public List<Item> GetCropHarvestItems(Crop crop);
 }
 
 public interface ICropHarvestedEvent {

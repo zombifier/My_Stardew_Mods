@@ -246,14 +246,17 @@ public static class Utils {
   public static Item? GetFeatureItem(TerrainFeature? feature, Farmer? player) {
     switch (feature) {
       case Tree tree:
-        return ItemRegistry.Create(tree.GetData().SeedItemId);
+        if (tree.GetData()?.SeedItemId is not null) {
+          return ItemRegistry.Create(tree.GetData().SeedItemId);
+        }
+        return null;
       case FruitTree fruitTree:
-        if (fruitTree.GetData().Fruit.Count == 0) {
+        if ((fruitTree.GetData()?.Fruit?.Count ?? 0) == 0) {
           return null;
         }
         return ItemQueryResolver.TryResolveRandomItem(fruitTree.GetData().Fruit[0], new ItemQueryContext(feature.Location, player, null, "MachineTerrainFramework terrain feature output"));
       case GiantCrop giantCrop:
-        if (giantCrop.GetData().HarvestItems.Count == 0) {
+        if ((giantCrop.GetData()?.HarvestItems?.Count ?? 0) == 0) {
           return null;
         }
         return ItemQueryResolver.TryResolveRandomItem(giantCrop.GetData().HarvestItems[0], new ItemQueryContext(feature.Location, player, null, "MachineTerrainFramework terrain feature output"));

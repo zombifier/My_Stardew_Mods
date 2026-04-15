@@ -189,7 +189,7 @@ static class CropExtensionHandler {
     }
   }
 
-  static int RollQuality(HoeDirt? soil, int? harvestMinQuality, int? harvestMaxQuality) {
+  public static int RollQuality(HoeDirt? soil, int? harvestMinQuality, int? harvestMaxQuality) {
     if (soil is null) return 0;
     int fertilizerQualityLevel = soil.GetFertilizerQualityBoostLevel();
     double chanceForGoldQuality = 0.2 * ((double)Game1.player.FarmingLevel / 10.0) + 0.2 * (double)fertilizerQualityLevel * (((double)Game1.player.FarmingLevel + 2.0) / 12.0) + 0.01;
