@@ -709,22 +709,33 @@ public class HarmonyPatcher {
         new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(HarmonyPatcher), nameof(HarmonyPatcher.RunCropHarvestedEvents)))
     );
 
+    //matcher.Start()
+    //  .MatchStartForward(
+    //      new CodeMatch(OpCodes.Ldc_I4_1),
+    //      new CodeMatch(OpCodes.Stloc_0)
+    //      )
+    //  .ThrowIfNotMatch($"Could not find 1st success entry point for {nameof(Crop_harvest_Transpiler)}")
+    //  .InsertAndAdvance(
+    //    new CodeInstruction(OpCodes.Ldarg_0),
+    //    new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(HarmonyPatcher), nameof(HarmonyPatcher.NotifyCropExtensionHandler)))
+    //    )
+    //  .Advance(3)
+    //  .MatchStartForward(
+    //      new CodeMatch(OpCodes.Ldc_I4_1),
+    //      new CodeMatch(OpCodes.Stloc_0)
+    //      )
+    //  .ThrowIfNotMatch($"Could not find 2nd success entry point for {nameof(Crop_harvest_Transpiler)}")
+    //  .InsertAndAdvance(
+    //    new CodeInstruction(OpCodes.Ldarg_0),
+    //    new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(HarmonyPatcher), nameof(HarmonyPatcher.NotifyCropExtensionHandler)))
+    //    );
     matcher.Start()
-      .MatchStartForward(
-          new CodeMatch(OpCodes.Ldc_I4_1),
-          new CodeMatch(OpCodes.Stloc_0)
+      .MatchEndForward(
+          new CodeMatch(OpCodes.Ldloc_0),
+          new CodeMatch(OpCodes.Brfalse)
           )
       .ThrowIfNotMatch($"Could not find 1st success entry point for {nameof(Crop_harvest_Transpiler)}")
-      .InsertAndAdvance(
-        new CodeInstruction(OpCodes.Ldarg_0),
-        new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(HarmonyPatcher), nameof(HarmonyPatcher.NotifyCropExtensionHandler)))
-        )
-      .Advance(3)
-      .MatchStartForward(
-          new CodeMatch(OpCodes.Ldc_I4_1),
-          new CodeMatch(OpCodes.Stloc_0)
-          )
-      .ThrowIfNotMatch($"Could not find 2nd success entry point for {nameof(Crop_harvest_Transpiler)}")
+      .Advance(1)
       .InsertAndAdvance(
         new CodeInstruction(OpCodes.Ldarg_0),
         new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(HarmonyPatcher), nameof(HarmonyPatcher.NotifyCropExtensionHandler)))
@@ -735,13 +746,13 @@ public class HarmonyPatcher {
     return matcher.InstructionEnumeration();
   }
 
-  static void RunCropHarvestedEvents(Crop crop, ref Item produce, ref int count, bool isExtraDrops, JunimoHarvester? junimo, bool isForcedScytheHarvest) {
+  public static void RunCropHarvestedEvents(Crop crop, ref Item produce, ref int count, bool isExtraDrops, JunimoHarvester? junimo, bool isForcedScytheHarvest) {
     ModEntry.ModApi.RunCropHarvestedEvents(crop, ref produce, ref count, isExtraDrops, junimo, isForcedScytheHarvest);
   }
 
   // If harvest was successful, set harvestedCrop so it runs post-harvest events
   // TODO: Maybe convert this to a proper post-harvest event handler
-  static void NotifyCropExtensionHandler(Crop crop) {
+  public static void NotifyCropExtensionHandler(Crop crop) {
     CropExtensionHandler.harvestedCrop = crop;
   }
 

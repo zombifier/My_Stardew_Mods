@@ -54,22 +54,31 @@ internal sealed class ModEntry : Mod {
 
     try {
       if (Helper.ModRegistry.IsLoaded("Pathoschild.Automate")) {
-        this.Monitor.Log("This mod patches Automate. If you notice issues with Automate, make sure it happens without this mod before reporting it to the Automate page.", LogLevel.Debug);
+        Monitor.Log("This mod patches Automate. If you notice issues with Automate, make sure it happens without this mod before reporting it to the Automate page.", LogLevel.Debug);
         AutomatePatcher.ApplyPatches(harmony);
       }
     }
     catch (Exception e) {
-      Monitor.Log("Failed patching Automate. Detail: " + e.Message, LogLevel.Error);
+      Monitor.Log("Failed patching Automate. Detail: " + e, LogLevel.Error);
     }
 
     try {
       if (Helper.ModRegistry.IsLoaded("NermNermNerm.Junimatic")) {
-        this.Monitor.Log("This mod patches Junimatic. If you notice issues with Junimatic, make sure it happens without this mod before reporting it to the Junimatic page.", LogLevel.Debug);
+        Monitor.Log("This mod patches Junimatic. If you notice issues with Junimatic, make sure it happens without this mod before reporting it to the Junimatic page.", LogLevel.Debug);
         JunimaticPatcher.ApplyPatches(harmony);
       }
     }
     catch (Exception e) {
-      Monitor.Log("Failed patching Junimatic. Detail: " + e.Message, LogLevel.Error);
+      Monitor.Log("Failed patching Junimatic. Detail: " + e, LogLevel.Error);
+    }
+
+    try {
+      if (Helper.ModRegistry.IsLoaded("spacechase0.SpaceCore")) {
+        SpaceCorePatcher.ApplyPatches(harmony);
+      }
+    }
+    catch (Exception e) {
+      Monitor.Log("Failed patching SpaceCore. Detail: " + e, LogLevel.Error);
     }
 
     GameStateQuery.Register($"{UniqueId}_MACHINE_TILE_HAS_TERRAIN_FEATURE",
