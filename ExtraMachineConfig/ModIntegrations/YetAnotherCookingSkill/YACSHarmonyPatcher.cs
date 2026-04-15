@@ -31,13 +31,13 @@ public class YACSPatcher {
       if (item is not null && ModEntry.extraCraftingConfigAssetHandler.data.TryGetValue(recipe.name, out var craftingConfig)) {
         var newItem = Utils.applyCraftingChanges(item, consumed_items.Keys.ToList(), craftingConfig);
         var bcHeldItem = ModEntry.Helper.Reflection.GetField<Item>(
-            AccessTools.TypeByName("CookingSkill.Utilities"),
+            AccessTools.TypeByName("CookingSkillRedux.Utilities"),
             "BetterCraftingTempItem");
         bcHeldItem.SetValue(newItem);
       }
     }
     catch (Exception e) {
-      ModEntry.StaticMonitor.Log("YACS integration failed. Please report to ExtraMachineConfig's bug report page. Detail: " + e.Message, LogLevel.Warn);
+      ModEntry.StaticMonitor.Log("YACS integration failed. Please report to ExtraMachineConfig's bug report page. Detail: " + e, LogLevel.Warn);
       return;
     }
   }

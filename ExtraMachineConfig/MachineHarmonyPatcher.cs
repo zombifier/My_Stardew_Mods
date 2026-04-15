@@ -589,9 +589,11 @@ sealed class MachineHarmonyPatcher {
       }
     }
 
-    // Color the item (deprecated)
-    if (outputData.CustomData?.ContainsKey(CopyColorKey) is true &&
-        resultObject is not null) {
+    // Color the item (mostly  deprecated - the prismatic branch is to workaround the issue of the
+    // output not being a ColoredObject)
+    if (resultObject is not null
+        && (outputData.CustomData?.ContainsKey(CopyColorKey) is true
+          || (Utils.IsPrismatic(inputItem) && outputData.CopyColor))) {
       ColoredObject newColoredObject;
       if (__result is ColoredObject coloredObject) {
         newColoredObject = coloredObject;
@@ -605,7 +607,7 @@ sealed class MachineHarmonyPatcher {
         newColoredObject.Stack = __result.Stack;
         newColoredObject.heldObject.Value = resultObject.heldObject.Value;
       }
-      var color = TailoringMenu.GetDyeColor(inputItem);
+      var color = Utils.IsPrismatic(inputItem) ? Color.White : TailoringMenu.GetDyeColor(inputItem);
       if (color != null) {
         newColoredObject.color.Value = (Color)color;
         __result = newColoredObject;
