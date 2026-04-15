@@ -34,6 +34,16 @@ sealed class CraftingHarmonyPatcher {
       } else {
         var copy = item.getOne();
         copy.Stack = item.Stack;
+        // copy attachments
+        if (item is Tool originalTool && copy is Tool copiedTool) {
+          foreach (var attachment in originalTool.attachments) {
+            var clonedAttachment = (SObject?)attachment?.getOne();
+            if (clonedAttachment is not null && attachment is not null) {
+              clonedAttachment.Stack = attachment.Stack;
+            }
+            copiedTool.attachments.Add(clonedAttachment);
+          }
+        }
         result.Add(copy);
       }
     }

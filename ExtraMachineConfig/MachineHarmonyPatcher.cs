@@ -48,6 +48,7 @@ sealed class MachineHarmonyPatcher {
   internal static string UnflavoredDisplayNameOverrideKey = $"{ModEntry.UniqueId}.UnflavoredDisplayNameOverride";
   internal static string AutomaticProduceCountKey = $"{ModEntry.UniqueId}.AutomaticProduceCount";
   internal static string InputEdibilityMultiplierKey = $"{ModEntry.UniqueId}.InputEdibilityMultiplier";
+  internal static string CopyColorFromKey = $"{ModEntry.UniqueId}.CopyColorFrom";
 
   // Keys for machine CustomFields
   internal static string TriggerActionToRunWhenReady = $"{ModEntry.UniqueId}.TriggerActionToRunWhenReady";
@@ -378,6 +379,64 @@ sealed class MachineHarmonyPatcher {
   // (Gods why did I code it like this?)
   public static bool addByproducts = true;
 
+  static string GetExtraPreserveId(string? val, IDictionary<string, Item> usedFuels, Item? inputItem) {
+    if (val is null) return "";
+    // Fuel id -> flavor
+    var dropInIdMatch = DropInIdRegex.Match(val);
+    if (dropInIdMatch.Success) {
+      string idToCheck = dropInIdMatch.Groups[1].Value;
+      if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
+        return fuelItem.ItemId;
+      }
+    }
+    // Fuel flavor -> flavor
+    var dropIdPreserveMatch = DropInPreserveRegex.Match(val);
+    if (dropIdPreserveMatch.Success) {
+      string idToCheck = dropIdPreserveMatch.Groups[1].Value;
+      if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
+        return (fuelItem as SObject)?.preservedParentSheetIndex.Value ?? "";
+      }
+    }
+    // Input item's extra flavors -> flavor
+    var inputExtraPreserveIdMatch = InputExtraIdRegex.Match(val);
+    if (inputExtraPreserveIdMatch.Success) {
+      string idToCheck = inputExtraPreserveIdMatch.Groups[1].Value;
+      if (inputItem?.modData.TryGetValue($"{ExtraPreserveIdKeyPrefix}.{idToCheck}", out var preserveId) is true) {
+        return preserveId;
+      }
+    }
+    // TODO: Fuel's extra flavors??? This is super niche I sincerely hope no mod authors plan on using this lmao
+    return "";
+  }
+
+  static string GetExtraColor(string? val, IDictionary<string, Item> usedFuels, Item? inputItem) {
+    if (val is null) return "";
+    // Fuel id -> flavor
+    var dropInIdMatch = DropInIdRegex.Match(val);
+    if (dropInIdMatch.Success) {
+      string idToCheck = dropInIdMatch.Groups[1].Value;
+      if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
+        return Utils.colorToStringIncludingPrismatic(fuelItem);
+      }
+    }
+    var dropIdPreserveMatch = DropInPreserveRegex.Match(val);
+    if (dropIdPreserveMatch.Success) {
+      string idToCheck = dropIdPreserveMatch.Groups[1].Value;
+      if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
+        var preservedIdItem = ItemRegistry.Create((fuelItem as SObject)?.preservedParentSheetIndex.Value);
+        return Utils.colorToStringIncludingPrismatic(preservedIdItem);
+      }
+    }
+    var inputExtraPreserveIdMatch = InputExtraIdRegex.Match(val);
+    if (inputExtraPreserveIdMatch.Success) {
+      string idToCheck = inputExtraPreserveIdMatch.Groups[1].Value;
+      if (inputItem?.modData.TryGetValue($"{ExtraColorKeyPrefix}.{idToCheck}", out var color) is true) {
+        return color;
+      }
+    }
+    return Utils.colorToString(Color.White);
+  }
+
   // This patch:
   // * Checks for additional fuel requirements specified in the output rule's custom data, and
   // removes them from inventory
@@ -480,82 +539,57 @@ sealed class MachineHarmonyPatcher {
     }
 
     int i = 1;
-    // Record the extra fuels' ID/preserve ID if needed
+    // Record extra flavors if needed
     while (true) {
       string? val = Utils.getPreserveId(__result, i);
       if (val is not null) {
-        // Fuel id -> flavor
-        var dropInIdMatch = DropInIdRegex.Match(val);
-        if (dropInIdMatch.Success) {
-          string idToCheck = dropInIdMatch.Groups[1].Value;
-          if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
-            __result.modData[$"{ExtraPreserveIdKeyPrefix}.{i}"] = fuelItem.ItemId;
-            if (resultObject is not null) {
-              resultObject.Name = resultObject.Name.Replace($"PRESERVE_ID_{idToCheck}", fuelItem.ItemId);
-            }
-          }
+        var preserveId = GetExtraPreserveId(val, usedFuels, inputItem);
+        __result.modData[$"{ExtraPreserveIdKeyPrefix}.{i}"] = preserveId;
+        if (resultObject is not null) {
+          resultObject.Name = resultObject.Name.Replace($"PRESERVE_ID_{i}", preserveId);
         }
-        // Fuel flavor -> flavor
-        var dropIdPreserveMatch = DropInPreserveRegex.Match(val);
-        if (dropIdPreserveMatch.Success) {
-          string idToCheck = dropIdPreserveMatch.Groups[1].Value;
-          if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
-            __result.modData[$"{ExtraPreserveIdKeyPrefix}.{i}"] = (fuelItem as SObject)?.preservedParentSheetIndex.Value ?? "";
-            if (resultObject is not null) {
-              resultObject.Name = resultObject.Name.Replace($"PRESERVE_ID_{idToCheck}", (fuelItem as SObject)?.preservedParentSheetIndex.Value ?? "");
-            }
-          }
-        }
-        // Input item's extra flavors -> flavor
-        var inputExtraPreserveIdMatch = InputExtraIdRegex.Match(val);
-        if (inputExtraPreserveIdMatch.Success) {
-          string idToCheck = inputExtraPreserveIdMatch.Groups[1].Value;
-          if (inputItem.modData.TryGetValue($"{ExtraPreserveIdKeyPrefix}.{idToCheck}", out var preserveId)) {
-            __result.modData[$"{ExtraPreserveIdKeyPrefix}.{i}"] = preserveId;
-            if (resultObject is not null) {
-              resultObject.Name = resultObject.Name.Replace($"PRESERVE_ID_{idToCheck}", preserveId);
-            }
-          }
-        }
-        // TODO: Fuel's extra flavors??? This is super niche I sincerely hope no mod authors plan on using this lmao
         i++;
       } else {
         break;
       }
     }
-    // Record the extra fuels' color if needed
+    // Record extra colors if needed
     i = 1;
     while (true) {
       if (__result.modData.TryGetValue($"{ExtraColorKeyPrefix}.{i}", out var val)) {
-        var dropInIdMatch = DropInIdRegex.Match(val);
-        if (dropInIdMatch.Success) {
-          string idToCheck = dropInIdMatch.Groups[1].Value;
-          if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
-            __result.modData[$"{ExtraColorKeyPrefix}.{i}"] = Utils.colorToStringIncludingPrismatic(fuelItem);
-          }
-        }
-        var dropIdPreserveMatch = DropInPreserveRegex.Match(val);
-        if (dropIdPreserveMatch.Success) {
-          string idToCheck = dropIdPreserveMatch.Groups[1].Value;
-          if (usedFuels.TryGetValue(idToCheck, out var fuelItem)) {
-            var preservedIdItem = ItemRegistry.Create((fuelItem as SObject)?.preservedParentSheetIndex.Value);
-            __result.modData[$"{ExtraColorKeyPrefix}.{i}"] = Utils.colorToStringIncludingPrismatic(preservedIdItem);
-          }
-        }
-        var inputExtraPreserveIdMatch = InputExtraIdRegex.Match(val);
-        if (inputExtraPreserveIdMatch.Success) {
-          string idToCheck = inputExtraPreserveIdMatch.Groups[1].Value;
-          if (inputItem.modData.TryGetValue($"{ExtraColorKeyPrefix}.{idToCheck}", out var color)) {
-            __result.modData[$"{ExtraColorKeyPrefix}.{i}"] = color;
-          }
-        }
+        var color = GetExtraColor(val, usedFuels, inputItem);
+        __result.modData[$"{ExtraColorKeyPrefix}.{i}"] = color;
         i++;
       } else {
         break;
       }
     }
+    // If necessary, replace the main flavor and color
+    if (resultObject is not null) {
+      var newPreserveId = GetExtraPreserveId(outputData.PreserveId, usedFuels, inputItem);
+      if (!string.IsNullOrEmpty(newPreserveId)) {
+        resultObject.preservedParentSheetIndex.Value = newPreserveId;
+      }
+      if (outputData.CustomData?.TryGetValue(CopyColorFromKey, out var val) is true) {
+        var newColor = GetExtraColor(val, usedFuels, inputItem);
+        if (newColor == SmokedItemHarmonyPatcher.PrismaticExtraColor
+            && ColoredObject.TrySetColor(resultObject, Color.White, out var coloredItem)) {
+          // Copy chest since it isn't done automatically
+          coloredItem.heldObject.Value = resultObject.heldObject.Value;
+          __result = coloredItem;
+          resultObject = coloredItem;
+          resultObject.modData[ExtraContextTagsKey] = __result.modData.GetValueOrDefault(ExtraContextTagsKey, "") + "," + SmokedItemHarmonyPatcher.DrawPrismaticLayerTag;
+          resultObject.MarkContextTagsDirty();
+        } else if (ColoredObject.TrySetColor(resultObject, Utils.stringToColor(newColor) ?? Color.White, out var coloredItem2)) {
+          // Copy chest since it isn't done automatically
+          coloredItem2.heldObject.Value = resultObject.heldObject.Value;
+          __result = coloredItem2;
+          resultObject = coloredItem2;
+        }
+      }
+    }
 
-    // Color the item
+    // Color the item (deprecated)
     if (outputData.CustomData?.ContainsKey(CopyColorKey) is true &&
         resultObject is not null) {
       ColoredObject newColoredObject;
@@ -578,6 +612,7 @@ sealed class MachineHarmonyPatcher {
         resultObject = __result as SObject;
       }
     }
+
     // Consume extra input items and replace output stack count
     if (enableGetOutputItemSideEffect && !probe) {
       if (outputData.CustomData?.ContainsKey(RequiredCountMaxKey) is true &&

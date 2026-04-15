@@ -370,8 +370,6 @@ normal for copper.
 
 #### Inheriting the used fuels' flavor and color (in addition to the primary input item as detailed below)
 
-**NOTE**: This feature is in beta. Please report any issues you find.
-
 This feature integrates with the "Additional flavor and color" feature. The
 `PreserveId` field and `ModData` values documented above in the item query can
 be set to the following values, which will be replaced when the item is
@@ -385,13 +383,26 @@ created:
 
 To avoid stacking, the machine output's internal name can contain the macro `PRESERVE_ID_1`, which will be replaced with the values resolved above.
 
+If you want to use a fuel's flavor and color as the *main* flavor and color of the output:
+
+* For flavor, set the vanilla `PreserveId` field in the output item, ie. `"PreserveId": "DROP_IN_ID_1"`
+* For color, set a new field in `CustomData` named `CopyColorFrom`, ie.
+
+```json
+          "CustomData": {
+            "selph.ExtraMachineConfig.CopyColorFrom": "INPUT_EXTRA_ID_1",
+            // other fields here
+          },
+```
+
+
 This example creates a 'peanut butter and jelly' item that are flavored both after the input nut butter and the jelly used as additional fuel (required Cornucopia):
 
 <details>
 
 <summary>Content Patcher definition</summary>
 
-```
+```json
 
 {
   "LogName": "Add PBJ Rule",
@@ -563,14 +574,11 @@ item.
 
 ### Output inherit the flavor of input items
 
-**NOTE**: This feature is deprecated in the upcoming Stardew Valley 1.6.9, which supports this feature natively.
+**NOTE**: This feature is deprecated as the game supports it natively via setting `PreserveId` to `DROP_IN_PRESERVE`. This is only documented for archival purposes.
 
 | Field Name                         | Description              |
 | ---------------------------------- | ------------------------ |
 | `selph.ExtraMachineConfig.InheritPreserveId` | When set to any value, copies the input item's flavor (e.g. the "Blueberry" part of "Blueberry Wine") into the output item.|
-
-NOTE: Version 1.0.0 also supports this functionality via setting the
-`PreserveId` field to `"INHERIT"`. This is deprecated and might no longer work in later versions.
 
 #### Example
 
@@ -622,7 +630,7 @@ honey's flower flavor to the mead, and increment its price accordingly.
 
 ### Output inherit the dye color of input items
 
-**NOTE**: This feature is deprecated in the upcoming Stardew Valley 1.6.9, which supports this feature natively.
+**NOTE**: This feature is deprecated as the game fixed the bug with `CopyColor` not working with dye colors. This is only documented for archival purposes.
 
 | Field Name                         | Description              |
 | ---------------------------------- | ------------------------ |
