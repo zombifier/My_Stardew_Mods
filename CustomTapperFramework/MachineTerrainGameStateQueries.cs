@@ -55,6 +55,7 @@ public static class MachineTerrainGameStateQueries {
     }
     if (Utils.GetFeatureAt(context.Location, tile, out var feature, out var unused) && feature is FruitTree fruitTree &&
         fruitTree.IsInSeasonHere()) {
+      return true;
     }
     return false;
   }

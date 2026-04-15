@@ -139,6 +139,15 @@ public class HarmonyPatcher {
     // Machine condition logic patch
     harmony.Patch(
         original: AccessTools.Method(
+          typeof(SObject),
+          nameof(SObject.OutputMachine)),
+        prefix: new HarmonyMethod(typeof(HarmonyPatcher), nameof(SObject_OutputMachine_Prefix)),
+        postfix: new HarmonyMethod(typeof(HarmonyPatcher), nameof(SObject_OutputMachine_Postfix)));
+
+    // OutputMachine inlines this away on Mac/Linux but I'm keeping them in case someone else calls this
+    // function directly
+    harmony.Patch(
+        original: AccessTools.Method(
           typeof(StardewValley.MachineDataUtility),
           nameof(StardewValley.MachineDataUtility.GetOutputData),
           new Type[] { typeof(SObject), typeof(MachineData), typeof(MachineOutputRule),
@@ -471,6 +480,13 @@ public class HarmonyPatcher {
 
   // This is a super hacky way of essentially passing in the machine object as an extra parameter to (the second) GetOutputData,
   // but it's the only way that guarantees maximum compatibility and not outright replace the entire function, so...
+  static void SObject_OutputMachine_Prefix(SObject __instance, MachineData machine, MachineOutputRule outputRule, Item inputItem, Farmer who, GameLocation location, bool probe, bool heldObjectOnly = false) {
+    machineBeingChecked = __instance;
+  }
+  static void SObject_OutputMachine_Postfix(SObject __instance, MachineData machine, MachineOutputRule outputRule, Item inputItem, Farmer who, GameLocation location, bool probe, bool heldObjectOnly = false) {
+    machineBeingChecked = null;
+  }
+
   static void MachineDataUtility_GetOutputDataParent_Prefix(SObject machine, MachineData machineData, MachineOutputRule outputRule, Item inputItem, Farmer who, GameLocation location) {
     machineBeingChecked = machine;
   }
